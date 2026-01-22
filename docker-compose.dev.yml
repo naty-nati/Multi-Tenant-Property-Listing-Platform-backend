@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongodb:
+    image: mongo:7
+    container_name: nati-final-mongodb-dev
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    volumes:
+      - mongodb_data_dev:/data/db
+    networks:
+      - nati-final-network-dev
+
+  # NestJS Application (Development)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: nati-final-app-dev
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      # Use local MongoDB from docker-compose or MongoDB Atlas
+      - MONGODB_URI=${MONGODB_URI:-mongodb://admin:admin123@mongodb:27017/nati-final?authSource=admin}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-this-in-production}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-7d}
+      - PORT=${PORT:-3000}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-your-cloud-name}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-your-api-key}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-your-api-secret}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+    networks:
+      - nati-final-network-dev
+    command: npm run start:dev
+
+volumes:
+  mongodb_data_dev:
+
+networks:
+  nati-final-network-dev:
+    driver: bridge
+
